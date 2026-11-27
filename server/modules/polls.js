@@ -106,8 +106,11 @@ export function votePoll(id, attendeeId, { choice, text }) {
   if (poll.status !== 'open') throw new Error('Опрос уже закрыт');
   if (!attendeeId) throw new Error('Нужен профиль участника');
   if (poll.kind === 'choice') {
+    if (!['number', 'string'].includes(typeof choice) || (typeof choice === 'string' && !choice.trim())) {
+      throw new Error('Выберите вариант ответа');
+    }
     choice = Number(choice);
-    if (!(choice >= 0 && choice < poll.options.length)) throw new Error('Выберите вариант ответа');
+    if (!Number.isInteger(choice) || !(choice >= 0 && choice < poll.options.length)) throw new Error('Выберите вариант ответа');
     run('INSERT INTO poll_votes(poll_id, attendee_id, choice, at) VALUES (?, ?, ?, ?) ON CONFLICT(poll_id, attendee_id) DO UPDATE SET choice = excluded.choice, at = excluded.at', id, attendeeId, choice, now());
   } else {
     text = String(text || '').trim().slice(0, 40);
