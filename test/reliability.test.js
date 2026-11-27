@@ -10,6 +10,7 @@ process.env.AI_PROVIDER = 'offline';
 const { seedDemo } = await import('../server/seed/seed.js');
 const storage = await import('../server/db.js');
 const polls = await import('../server/modules/polls.js');
+const calendar = await import('../server/modules/calendar.js');
 beforeEach(() => seedDemo({ reset: true }));
 after(() => {
   storage.db.close();
@@ -38,4 +39,20 @@ test('poll creation validates shape, unique labels and status before saving', ()
   assert.equal(storage.get('SELECT COUNT(*) count FROM polls').count, before);
   const closed = polls.createPoll({ ...input, status: 'closed' });
   assert.equal(closed.status, 'closed');
+});
+
+test('calendar does not export duplicate event identifiers', () => {
+  const text = calendar.buildIcs(['t01', 't01', 'missing']);
+  assert.equal(text.split('\r\n').filter((line) => line === 'BEGIN:VEVENT').length, 1);
+});
+
+test('calendar escapes carriage returns in text and attendee identifiers', () => {
+  storage.run('UPDATE talks SET title = ? WHERE id = ?', 'Title\rBEGIN:VEVENT', 't01');
+  const text = calendar.buildIcs(['t01'], { attendeeId: 'guest\r\nBEGIN:VEVENT' });
+  const unfolded = text.replace(/\r\n /g, '');
+  const lines = unfolded.split('\r\n');
+  assert.equal(lines.filter((line) => line === 'BEGIN:VEVENT').length, 1);
+  assert.ok(lines.every((line) => !line.includes('\r') && !line.includes('\n')));
+  assert.ok(lines.includes('SUMMARY:Title\\nBEGIN:VEVENT'));
+  assert.ok(lines.includes('UID:t01-guest\\nBEGIN:VEVENT@eventmind'));
 });

@@ -2,7 +2,7 @@
 import { getEvent, getTalk, getFavorites } from '../db.js';
 import { roomName } from './knowledge.js';
 
-const esc = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+const esc = (s) => String(s ?? '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r\n|\r|\n/g, '\\n');
 const dt = (local) => local.replace(/[-:]/g, '') + '00'; // 2026-11-15T10:50 → 20261115T105000 (плавающее локальное время)
 
 /** Перенос длинных строк по 75 октетов, не разрывая UTF-8 символы. */
@@ -31,13 +31,13 @@ export function buildIcs(talkIds, { attendeeId = 'guest' } = {}) {
   const event = getEvent();
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//EventMind//RU', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${esc(event.name)}`];
-  for (const id of talkIds) {
+  for (const id of new Set(talkIds.map(String))) {
     const t = getTalk(id);
     if (!t) continue;
     const speakers = t.speakers.map((s) => s.name).join(', ');
     lines.push(
       'BEGIN:VEVENT',
-      `UID:${t.id}-${attendeeId}@eventmind`,
+      `UID:${esc(`${t.id}-${attendeeId}@eventmind`)}`,
       `DTSTAMP:${stamp}`,
       `DTSTART:${dt(t.start)}`,
       `DTEND:${dt(t.end)}`,
