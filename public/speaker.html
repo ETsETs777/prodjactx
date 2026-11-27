@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Режим спикера — EventMind</title>
+    <link rel="icon" href="/icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=Onest:wght@400;500;600;700;800&display=swap" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/screen.css" />
+    <link rel="stylesheet" href="/css/speaker.css" />
+  </head>
+  <body>
+    <div id="login" class="sp-login hidden">
+      <form id="login-form" class="sp-card">
+        <h1>Режим спикера</h1>
+        <p class="muted">Нужен токен организатора: спикер управляет вопросами, опросами и субтитрами.</p>
+        <label class="field"><span>Токен</span><input id="token" class="input" type="password" required /></label>
+        <button class="btn" type="submit">Войти</button>
+      </form>
+    </div>
+
+    <div id="app" class="sp hidden">
+      <header class="sp-head">
+        <label class="sp-pick">
+          <span class="sr-only">Доклад</span>
+          <select id="talk" class="input"></select>
+        </label>
+        <div class="sp-now"><time id="now">--:--</time></div>
+      </header>
+
+      <section class="sp-timer" aria-live="off">
+        <div id="timer" class="sp-timer-value">--:--</div>
+        <div id="timer-label" class="sp-timer-label"></div>
+        <div class="sp-progress"><i id="timer-bar"></i></div>
+      </section>
+
+      <section class="sp-col sp-questions">
+        <div class="sp-col-head"><h2>Вопросы из зала</h2><span id="q-count" class="muted"></span></div>
+        <ol id="questions" class="sp-qlist"></ol>
+      </section>
+
+      <section class="sp-col sp-side">
+        <div class="sp-block">
+          <div class="sp-col-head"><h2>Опрос</h2><button class="btn btn-ai btn-small" id="poll-suggest">Предложить с AI</button></div>
+          <div id="poll"></div>
+          <div id="poll-suggestions"></div>
+        </div>
+        <div class="sp-block">
+          <div class="sp-col-head"><h2>Живые субтитры</h2><select id="lang" class="input sp-lang" aria-label="Язык распознавания"><option value="ru-RU">Русский</option><option value="en-US">English</option></select></div>
+          <p id="cap-support" class="muted small"></p>
+          <div class="row">
+            <button class="btn" id="cap-start">Включить микрофон</button>
+            <button class="btn btn-ghost hidden" id="cap-stop">Остановить</button>
+            <button class="btn btn-ghost btn-small" id="cap-demo" title="Проигрывает пример речи — удобно для демонстрации без микрофона">Пример без микрофона</button>
+          </div>
+          <div id="cap-live" class="sp-cap" aria-live="polite"></div>
+          <p class="muted small">Распознанный текст идёт на экран зала и в телефоны участников, а затем — в расшифровку для конспекта и функции «Я опоздал».</p>
+        </div>
+      </section>
+    </div>
+    <script type="module" src="/js/speaker.js"></script>
+  </body>
+</html>

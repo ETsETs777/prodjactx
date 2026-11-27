@@ -1,0 +1,401 @@
+/* EventMind — общие токены и компоненты.
+   Принципы: залы — цветные «линии»; то, что идёт сейчас, — красное «в эфире»;
+   всё, что написал AI, — фиолетовое и подписано. */
+
+:root {
+  --bg: #e9ecf1;
+  --surface: #ffffff;
+  --surface-2: #f4f6f9;
+  --ink: #1f2433;
+  --ink-2: #5a6173;
+  --ink-3: #8a91a3;
+  --line: #d5dae3;
+  --live: #f0342c;
+  --live-soft: #fde7e6;
+  --ai: #6e4bff;
+  --ai-ink: #5434e0;
+  --ai-soft: #efebff;
+  --ok: #0c8a5f;
+  --warn: #b56a00;
+  --warn-soft: #fff3dc;
+  --focus: #2f55ff;
+
+  /* цвета залов */
+  --r0: #2f55ff;
+  --r1: #00a37a;
+  --r2: #e09a00;
+  --r3: #d6338a;
+  --r4: #148fb8;
+  --rx: #6b7286;
+
+  --font: 'Onest', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-tab: 'IBM Plex Sans Condensed', 'Arial Narrow', 'Roboto Condensed', var(--font);
+
+  --radius-sheet: 22px;
+  --radius-block: 12px;
+  --radius-row: 6px;
+  --shadow-sheet: 0 -8px 40px rgba(20, 26, 45, 0.18);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #0e1320;
+    --surface: #161c2c;
+    --surface-2: #1d2436;
+    --ink: #e8ecf5;
+    --ink-2: #a1a9bd;
+    --ink-3: #6f788e;
+    --line: #2a3247;
+    --live-soft: #3a1a1c;
+    --ai: #9a85ff;
+    --ai-ink: #b5a6ff;
+    --ai-soft: #251f45;
+    --warn-soft: #3a2c10;
+    --r0: #5b7bff;
+    --r1: #20c494;
+    --r2: #f2b01e;
+    --r3: #ee5aa8;
+    --r4: #3bb1d8;
+    --rx: #8890a4;
+    color-scheme: dark;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 16px/1.5 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+  margin: 0;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+p {
+  margin: 0 0 0.6em;
+}
+
+a {
+  color: var(--focus);
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.tab-num,
+time {
+  font-family: var(--font-tab);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.muted {
+  color: var(--ink-2);
+}
+
+.small {
+  font-size: 14px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- кнопки и поля ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.btn:hover {
+  filter: brightness(1.15);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: progress;
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+
+.btn-ghost:hover {
+  box-shadow: inset 0 0 0 1.5px var(--ink-3);
+  filter: none;
+}
+
+.btn-ai {
+  background: var(--ai);
+  color: #fff;
+}
+
+.btn-danger {
+  background: var(--live);
+  color: #fff;
+}
+
+.btn-small {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.field > span {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.field small {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.input,
+textarea.input,
+select.input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-block);
+  background: var(--surface);
+  resize: vertical;
+}
+
+.input:focus {
+  border-color: var(--focus);
+  outline: none;
+}
+
+/* ---------- залы ---------- */
+.room {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.room::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--room, var(--rx));
+  flex: none;
+}
+
+/* ---------- «в эфире» ---------- */
+.on-air {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--live);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.on-air::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--live);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* ---------- AI-контент ---------- */
+.ai-block {
+  position: relative;
+  padding: 14px 16px 12px 18px;
+  border-radius: var(--radius-block);
+  background: var(--ai-soft);
+  border-left: 4px solid var(--ai);
+}
+
+.ai-mark {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--ai);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.prose p:last-child {
+  margin-bottom: 0;
+}
+
+.prose ul,
+.prose ol {
+  margin: 0.3em 0 0.6em;
+  padding-left: 1.3em;
+}
+
+.prose h2,
+.prose h3,
+.prose h4 {
+  margin: 1em 0 0.4em;
+}
+
+.prose h2 {
+  font-size: 24px;
+}
+
+.prose h3 {
+  font-size: 19px;
+}
+
+.prose code {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--surface-2);
+}
+
+/* ---------- уведомления ---------- */
+#toasts {
+  position: fixed;
+  z-index: 100;
+  left: 50%;
+  top: 12px;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 8px;
+  width: min(480px, calc(100% - 24px));
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 12px 12px 16px;
+  border-radius: var(--radius-block);
+  background: var(--ink);
+  color: var(--surface);
+  box-shadow: 0 10px 30px rgba(15, 20, 35, 0.3);
+  animation: drop 0.25s ease-out;
+}
+
+.toast-urgent {
+  background: var(--live);
+  color: #fff;
+}
+
+.toast-ai {
+  background: var(--ai);
+  color: #fff;
+}
+
+.toast-text {
+  flex: 1;
+}
+
+.toast-close {
+  border: 0;
+  background: none;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  color: inherit;
+  opacity: 0.7;
+}
+
+@keyframes drop {
+  from {
+    transform: translateY(-8px);
+    opacity: 0;
+  }
+}
+
+.spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
