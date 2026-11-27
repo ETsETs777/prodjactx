@@ -27,3 +27,15 @@ test('poll choices reject fractions and implicit zero values without writing vot
   assert.equal(polls.publicPoll(poll, 'd01').total, 0);
   assert.deepEqual(polls.votePoll(poll.id, 'd01', { choice: '1' }).counts, [0, 1]);
 });
+
+test('poll creation validates shape, unique labels and status before saving', () => {
+  const input = { talkId: 't12', question: 'Какой вариант выбрать?', options: ['Да', 'Нет'] };
+  const before = storage.get('SELECT COUNT(*) count FROM polls').count;
+  for (const options of [null, 'Да,Нет', {}, ['Да', ' ДА '], ['x'.repeat(80) + '1', 'x'.repeat(80) + '2']]) {
+    assert.throws(() => polls.createPoll({ ...input, options }), /массивом|отличаться/);
+  }
+  assert.throws(() => polls.createPoll({ ...input, status: 'invalid' }), /статус/);
+  assert.equal(storage.get('SELECT COUNT(*) count FROM polls').count, before);
+  const closed = polls.createPoll({ ...input, status: 'closed' });
+  assert.equal(closed.status, 'closed');
+});

@@ -67,11 +67,17 @@ export function createPoll({ talkId, question, kind = 'choice', options = [], st
   if (!getTalk(talkId)) throw new Error('Доклад не найден');
   if (question.length < 5) throw new Error('Сформулируйте вопрос опроса');
   if (!KINDS.includes(kind)) throw new Error('Неизвестный тип опроса');
+  if (!['draft', 'open', 'closed'].includes(status)) throw new Error('Неизвестный статус');
+  if (kind === 'choice' && !Array.isArray(options)) throw new Error('Варианты ответа должны быть массивом');
   options = kind === 'choice' ? options.map((o) => String(o).trim().slice(0, 80)).filter(Boolean).slice(0, 6) : [];
   if (kind === 'choice' && options.length < 2) throw new Error('Нужно хотя бы 2 варианта ответа');
+  if (new Set(options.map((option) => option.toLocaleLowerCase('ru'))).size !== options.length) {
+    throw new Error('Варианты ответа должны отличаться');
+  }
   const info = run('INSERT INTO polls(talk_id, question, kind, options, status, ai_engine) VALUES (?, ?, ?, ?, ?, ?)', talkId, question, kind, JSON.stringify(options), 'draft', engine);
   const id = Number(info.lastInsertRowid);
   if (status === 'open') return setPollStatus(id, 'open');
+  if (status === 'closed') return setPollStatus(id, 'closed');
   return pollResults(getPoll(id));
 }
 
