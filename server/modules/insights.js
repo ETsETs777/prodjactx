@@ -300,8 +300,11 @@ export function activity() {
 // ---------- выгрузка CSV (для Excel: UTF-8 BOM и разделитель «;») ----------
 function csv(header, rows) {
   const cell = (v) => {
-    const s = v === null || v === undefined ? '' : String(v);
-    return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    let s = v === null || v === undefined ? '' : String(v);
+    const formula = typeof v === 'string' && /^[\s\uFEFF]*[=+\-@＝＋－＠]/u.test(s);
+    // Excel-oriented mitigation: keep formula-looking text inside a quoted, tab-prefixed field.
+    if (formula) s = '\t' + s;
+    return formula || /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return '﻿' + [header, ...rows].map((r) => r.map(cell).join(';')).join('\r\n');
 }

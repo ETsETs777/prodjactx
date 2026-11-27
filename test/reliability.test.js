@@ -12,6 +12,7 @@ const storage = await import('../server/db.js');
 const polls = await import('../server/modules/polls.js');
 const calendar = await import('../server/modules/calendar.js');
 const importer = await import('../server/modules/importer.js');
+const insights = await import('../server/modules/insights.js');
 beforeEach(() => seedDemo({ reset: true }));
 after(() => {
   storage.db.close();
@@ -71,4 +72,24 @@ test('schedule import keeps distinct rooms when their slugs collide', () => {
   assert.deepEqual(importer.importProgram(source), { rooms: 5, talks: 6 });
   assert.equal(storage.getRooms().length, 5);
   assert.ok(storage.getTalks().every((talk) => storage.getRooms().some((room) => room.id === talk.room_id)));
+});
+
+test('CSV keeps formula-looking user text in one escaped text field', () => {
+  const row = storage.run('INSERT INTO questions(talk_id, author, text) VALUES (?, ?, ?)', 't01', 'Author', 'Question');
+  for (const [text, escaped] of [
+    ['=1+2";=1+2', '"\t=1+2"";=1+2"'],
+    [' @SUM(1)', '"\t @SUM(1)"'],
+    ['＋1', '"\t＋1"'],
+    ['\t=1', '"\t\t=1"'],
+  ]) {
+    storage.run('UPDATE questions SET text = ? WHERE id = ?', text, row.lastInsertRowid);
+    assert.ok(insights.exportCsv('questions').includes(`;${escaped};`), text);
+  }
+});
+
+test('CSV preserves real negative numbers as numeric cells', () => {
+  storage.run('UPDATE feedback SET sentiment = -0.5');
+  const csv = insights.exportCsv('feedback');
+  assert.ok(csv.includes(';-0.5;'));
+  assert.ok(!csv.includes('"\t-0.5"'));
 });
