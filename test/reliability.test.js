@@ -11,6 +11,7 @@ const { seedDemo } = await import('../server/seed/seed.js');
 const storage = await import('../server/db.js');
 const polls = await import('../server/modules/polls.js');
 const calendar = await import('../server/modules/calendar.js');
+const importer = await import('../server/modules/importer.js');
 beforeEach(() => seedDemo({ reset: true }));
 after(() => {
   storage.db.close();
@@ -55,4 +56,19 @@ test('calendar escapes carriage returns in text and attendee identifiers', () =>
   assert.ok(lines.every((line) => !line.includes('\r') && !line.includes('\n')));
   assert.ok(lines.includes('SUMMARY:Title\\nBEGIN:VEVENT'));
   assert.ok(lines.includes('UID:t01-guest\\nBEGIN:VEVENT@eventmind'));
+});
+
+test('schedule import keeps distinct rooms when their slugs collide', () => {
+  const names = ['Main Hall', 'Main-Hall', 'MAIN HALL', 'x'.repeat(45) + 'a', 'x'.repeat(45) + 'b'];
+  const day = { date: '2026-11-27', rooms: Object.fromEntries(names.map((name, index) =>
+    [name, [{ id: index, title: `Talk ${index}`, start: '10:00', duration: '0:30' }]])) };
+  const nextDay = { date: '2026-11-28', rooms: { 'Main Hall': [{ id: 20, title: 'Next day', start: '10:00', duration: '0:30' }] } };
+  const source = { schedule: { conference: { title: 'Test', rooms: names.map((name) => ({ name })), days: [day, nextDay] } } };
+  const parsed = importer.fromFrab(source);
+  assert.equal(new Set(parsed.rooms.map((room) => room.id)).size, names.length);
+  assert.ok(parsed.rooms.every((room) => room.id.length <= 40));
+  assert.equal(parsed.talks[0].room_id, parsed.talks.at(-1).room_id);
+  assert.deepEqual(importer.importProgram(source), { rooms: 5, talks: 6 });
+  assert.equal(storage.getRooms().length, 5);
+  assert.ok(storage.getTalks().every((talk) => storage.getRooms().some((room) => room.id === talk.room_id)));
 });

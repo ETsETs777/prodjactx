@@ -41,11 +41,26 @@ export function fromFrab(json) {
   const conf = json.schedule?.conference;
   if (!conf?.days) throw new Error('Не похоже на schedule.json формата pretalx/frab');
   const rooms = new Map();
-  (conf.rooms || []).forEach((r, i) => rooms.set(r.name, { id: slug(r.name), name: r.name, description: stripHtml(r.description), sort: i }));
+  const roomIds = new Set();
+  const addRoom = (name, description = '') => {
+    if (rooms.has(name)) return rooms.get(name);
+    const base = slug(name);
+    let id = base;
+    let suffix = 1;
+    while (roomIds.has(id)) {
+      const ending = `-${++suffix}`;
+      id = base.slice(0, 40 - ending.length) + ending;
+    }
+    const room = { id, name, description: stripHtml(description), sort: rooms.size };
+    roomIds.add(id);
+    rooms.set(name, room);
+    return room;
+  };
+  (conf.rooms || []).forEach((r) => addRoom(r.name, r.description));
   const talks = [];
   for (const day of conf.days) {
     for (const [roomName, events] of Object.entries(day.rooms || {})) {
-      if (!rooms.has(roomName)) rooms.set(roomName, { id: slug(roomName), name: roomName, sort: rooms.size });
+      addRoom(roomName);
       for (const e of events) {
         const start = e.date ? String(e.date).slice(0, 16) : `${day.date}T${e.start}`;
         talks.push({
